@@ -228,17 +228,19 @@ variable {R : Type*} [CommRing R]
 /--
 The `n`-th forward difference of the function `x ↦ x^j` is zero if `j < n`.
 -/
-theorem fwdDiff_iter_pow_eq_zero_of_lt {j n : ℕ} (h : j < n) :
-    Δ_[1]^[n] (fun (r : R) ↦ r ^ j) = 0 := by
+theorem fwdDiff_iter_pow_eq_zero_of_lt {j n : ℕ} (h : R) (hn : j < n) :
+    Δ_[h]^[n] (fun (r : R) ↦ r ^ j) = 0 := by
   induction n generalizing j with
   | zero => aesop
   | succ n ih =>
-    have : (Δ_[1] fun (r : R) ↦ r ^ j) = ∑ i ∈ range j, j.choose i • fun r ↦ r ^ i := by
+    have : (Δ_[h] fun (r : R) ↦ r ^ j)
+        = ∑ i ∈ range j, j.choose i • h ^ (j - i) • fun r ↦ (r ^ i) := by
       ext x
       simp [nsmul_eq_mul, fwdDiff, add_pow, sum_range_succ, mul_comm]
     rw [iterate_succ_apply, this, fwdDiff_iter_finsetSum]
     exact sum_eq_zero fun i hi ↦ by
-      rw [fwdDiff_iter_const_smul, ih (by have := mem_range.1 hi; lia), nsmul_zero]
+      rw [fwdDiff_iter_const_smul, fwdDiff_iter_const_smul, ih (by have := mem_range.1 hi; lia)]
+      simp
 
 /--
 The `n`-th forward difference of `x ↦ x^n` is the constant function `n!`.
@@ -255,7 +257,7 @@ theorem fwdDiff_iter_eq_factorial {n : ℕ} :
     simp_rw [iterate_succ_apply, this, fwdDiff_iter_finsetSum, fwdDiff_iter_const_smul,
        sum_range_succ]
     simpa [IH, factorial_succ] using sum_eq_zero fun i hi ↦ by
-      rw [fwdDiff_iter_pow_eq_zero_of_lt (by have := mem_range.1 hi; lia), mul_zero]
+      rw [fwdDiff_iter_pow_eq_zero_of_lt 1 (by have := mem_range.1 hi; lia), mul_zero]
 
 theorem Polynomial.fwdDiff_iter_degree_eq_factorial (P : R[X]) :
     Δ_[1]^[P.natDegree] P.eval = P.leadingCoeff • P.natDegree ! := funext fun x ↦ by
@@ -263,7 +265,7 @@ theorem Polynomial.fwdDiff_iter_degree_eq_factorial (P : R[X]) :
     fwdDiff_iter_finsetSum, ← smul_eq_mul, ← Pi.smul_def, fwdDiff_iter_const_smul, Pi.smul_apply]
   rw [Finset.sum_apply, sum_range_succ, sum_eq_zero (fun i hi ↦ ?_), zero_add,
     fwdDiff_iter_eq_factorial, leadingCoeff, Pi.smul_apply]
-  rw [fwdDiff_iter_pow_eq_zero_of_lt (mem_range.mp hi), smul_zero, Pi.zero_apply]
+  rw [fwdDiff_iter_pow_eq_zero_of_lt 1 (mem_range.mp hi), smul_zero, Pi.zero_apply]
 
 theorem Polynomial.fwdDiff_iter_eq_zero_of_degree_lt {P : R[X]} {n : ℕ} (hP : P.natDegree < n) :
     Δ_[1]^[n] P.eval = 0 := funext fun x ↦ by
@@ -285,7 +287,7 @@ theorem fwdDiff_iter_sum_mul_pow_eq_zero {n : ℕ} (P : ℕ → R) :
     Δ_[1]^[n] (fun r : R ↦ ∑ k ∈ range n, P k * r ^ k) = 0 := by
   simp_rw [← Finset.sum_apply _ _ (fun i x ↦ P i * x ^ i), fwdDiff_iter_finsetSum, sum_fn,
     ← smul_eq_mul, ← Pi.smul_def, fwdDiff_iter_const_smul, ← sum_fn]
-  exact sum_eq_zero fun i hi ↦ smul_eq_zero_of_right _ <| fwdDiff_iter_pow_eq_zero_of_lt
+  exact sum_eq_zero fun i hi ↦ smul_eq_zero_of_right _ <| fwdDiff_iter_pow_eq_zero_of_lt 1
     <| mem_range.mp hi
 
 /--
